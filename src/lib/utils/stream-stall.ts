@@ -1,11 +1,22 @@
 const STREAM_STALL_TIMEOUT_MS = 30_000;
 const STALL_CHECK_INTERVAL_MS = 1_000;
 
+type StreamStallDetails = {
+  receivedBytes: number;
+  expectedBytes: number;
+  cause?: unknown;
+};
+
 export class StreamStallError extends Error {
-  constructor(public readonly partialData: Uint8Array) {
-    super("Stream stalled");
+  constructor(public readonly partialData: Uint8Array, details?: StreamStallDetails) {
+    super(details ? describeStall(details) : "Stream stalled", { cause: details?.cause });
     this.name = "StreamStallError";
   }
+}
+
+function describeStall({ receivedBytes, expectedBytes, cause }: StreamStallDetails) {
+  const progress = `Stream stalled after ${receivedBytes} of ${expectedBytes} bytes`;
+  return cause ? `${progress}: ${String(cause)}` : progress;
 }
 
 export function createStallChecker(onStall: () => void) {
@@ -35,7 +46,10 @@ export function createStallChecker(onStall: () => void) {
 
 export async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>) {
   try {
-    return await reader.read();
+    return {
+      chunk: await reader.read(),
+      error: null
+    };
   } catch (error) {
     const isDomException = error instanceof DOMException;
     const isAbortError = isDomException && error.name === "AbortError";
@@ -43,7 +57,10 @@ export async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>)
       throw error;
     }
 
-    return null;
+    return {
+      chunk: null,
+      error
+    };
   }
 }
 

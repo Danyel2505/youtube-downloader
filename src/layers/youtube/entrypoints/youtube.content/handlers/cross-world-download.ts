@@ -27,6 +27,7 @@ export function registerDownloadProgressHandlers() {
 
   crossWorldMessenger.onMessage(CrossWorldMessage.IframePlayerReady, async ({ data }) => {
     log.info("Iframe player ready, asking the background for the download", data.videoId);
+    await sendMessage(MessageType.AwaitPlayerSession, { videoId: data.videoId }).catch(() => {});
     const request = await sendMessage(MessageType.DownloadIframeReady, { videoId: data.videoId });
     if (request) {
       await crossWorldMessenger.sendMessage(CrossWorldMessage.DownloadRequest, request);

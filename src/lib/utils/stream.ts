@@ -39,16 +39,26 @@ export async function readStreamToBuffer({ reader, expectedBytes, onBytesReceive
       });
   }
 
+  function buildStall(cause?: unknown) {
+    return new StreamStallError(buildPartial(), {
+      receivedBytes: totalBytes,
+      expectedBytes,
+      cause
+    });
+  }
+
   try {
     while (true) {
-      const chunk = await readChunk(reader);
+      const { chunk, error: readError } = await readChunk(reader);
       const isChunkMissing = !chunk;
-      if (isChunkMissing) {
-        const isUnexpectedEnd = !stall.isStalled;
-        if (isUnexpectedEnd) {
-          throw new StreamStallError(buildPartial());
-        }
+      // SABR can error the stream after delivering every byte: its follow-up request gets no media
+      const isEveryByteReceived = hasExpectedBytes && totalBytes >= expectedBytes;
+      const isUnexpectedEnd = isChunkMissing && !stall.isStalled && !isEveryByteReceived;
+      if (isUnexpectedEnd) {
+        throw buildStall(readError);
+      }
 
+      if (isChunkMissing) {
         break;
       }
 
@@ -77,12 +87,12 @@ export async function readStreamToBuffer({ reader, expectedBytes, onBytesReceive
 
   const isStreamStalled = stall.isStalled;
   if (isStreamStalled) {
-    throw new StreamStallError(buildPartial());
+    throw buildStall();
   }
 
   const isShortRead = hasExpectedBytes && totalBytes < expectedBytes;
   if (isShortRead) {
-    throw new StreamStallError(buildPartial());
+    throw buildStall();
   }
 
   if (isStreamingMode) {

@@ -121,7 +121,7 @@ async function fetchAndroidVrChunked({
 
       const isAcceptableStatus = response.status === HTTP_STATUS_PARTIAL_CONTENT || response.status === HTTP_STATUS_OK;
       if (!isAcceptableStatus) {
-        throw new Error(`${label} chunk fetch HTTP ${response.status} at offset ${byteOffset} (page-proxy fallback)`, {
+        throw new Error(`${label} chunk fetch HTTP ${response.status} at offset ${byteOffset} (page-proxy fallback, first attempt: ${String(err)})`, {
           cause: err
         });
       }

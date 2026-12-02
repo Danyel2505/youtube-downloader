@@ -172,7 +172,10 @@ export function createDownloadOptionsState(props: () => DownloadOptionsProps) {
         selectedAudioTrackId: props().selectedAudioFormat?.audioTrack?.id,
         uniqueAudioLanguagesCount: uniqueAudioLanguages.length
       })
-      : buildVideoQualityOptions(videoOptionsParams)
+      : buildVideoQualityOptions({
+        ...videoOptionsParams,
+        downloadedFormat: downloadedVideoFormat
+      })
   );
 
   const qualityValue = $derived.by(() => {

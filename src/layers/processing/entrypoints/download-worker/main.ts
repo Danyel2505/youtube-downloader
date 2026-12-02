@@ -213,6 +213,7 @@ async function runDownload({ request, tabId, enrichedMetadata }: RunDownloadPara
       return;
     }
 
+    failureReasons.push(...(sabrResult?.incompleteReasons ?? []));
     const isSabrPartial = !!(sabrResult?.isPartialVideo || sabrResult?.isPartialAudio);
     const isSabrStreamPartial = !!sabrResult?.streamedToOffscreen && isSabrPartial;
     if (isSabrStreamPartial) {

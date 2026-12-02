@@ -7,8 +7,16 @@ import {
 import { createProgressAccumulator } from "./sabr-progress";
 import { buildEffectiveSabrConfig } from "./sabr-utils";
 import { sendNetworkChunkToOffscreen, sendStreamFinishedMarker } from "./stream-chunk-transfer";
+import type { SabrStreamResult } from "@/lib/youtube/sabr/download";
 import { DownloadType, StreamType } from "@/types";
 import type { DownloadRequest, Prettify } from "@/types";
+
+type LabeledResult = [label: string, result: SabrStreamResult];
+function describeIncomplete(labeledResults: LabeledResult[]) {
+  return labeledResults
+    .filter(([, result]) => !result.isComplete)
+    .map(([label, result]) => `SABR ${label}: ${result.incompleteReason}`);
+}
 
 type DownloadViaSabrParams = Prettify<{
   request: DownloadRequest;
@@ -69,6 +77,7 @@ async function downloadVideoOnly({
     additionalAudioTracks: [],
     isPartialVideo: !videoResult.isComplete,
     isPartialAudio: false,
+    incompleteReasons: describeIncomplete([["video", videoResult]]),
     streamedToOffscreen: isStreamingMode
   };
 }
@@ -162,6 +171,7 @@ export async function downloadViaSabr({
       audioData: null,
       additionalAudioTracks: [],
       isPartialAudio: !audioResult.isComplete,
+      incompleteReasons: describeIncomplete([["audio", audioResult]]),
       streamedToOffscreen: true
     };
   }
@@ -203,6 +213,7 @@ export async function downloadViaSabr({
       bytes: chunk.byteLength
     })
   });
+  const incompleteReasons = describeIncomplete([["video", videoResult], ["audio", audioResult]]);
   if (isStreamingMode) {
     return {
       videoData: null,
@@ -210,6 +221,7 @@ export async function downloadViaSabr({
       additionalAudioTracks,
       isPartialVideo: !videoResult.isComplete,
       isPartialAudio: !audioResult.isComplete,
+      incompleteReasons,
       streamedToOffscreen: true
     };
   }
@@ -219,6 +231,7 @@ export async function downloadViaSabr({
     audioData: audioResult.data,
     additionalAudioTracks,
     isPartialVideo: !videoResult.isComplete,
-    isPartialAudio: !audioResult.isComplete
+    isPartialAudio: !audioResult.isComplete,
+    incompleteReasons
   };
 }

@@ -99,11 +99,21 @@ function listOfferedVideoFormats(params: VideoOptionsParams) {
     VIDEO_FORMAT_CONDITIONS.every(isConditionMet => isConditionMet(format, params)));
 }
 
-// One row per resolution; each row's value is the variant the current codec choice downloads.
+type VideoQualityOptionsParams = Prettify<VideoOptionsParams & {
+  downloadedFormat: AdaptiveFormatItem | null;
+}>;
+
+// One row per resolution the downloaded codec has, since picking a resolution never switches codec
+// (the codec menu does that). Each row's value is the variant the current codec choice downloads.
 // Variants arrive sorted by byQualityDesc, so the first one per resolution is its best
-export function buildVideoQualityOptions(params: VideoOptionsParams) {
+export function buildVideoQualityOptions({ downloadedFormat, ...params }: VideoQualityOptionsParams) {
+  const downloadedCodecLabel = downloadedFormat && formatVideoCodecLabel(downloadedFormat.mimeType);
+  function isDownloadedCodec(format: AdaptiveFormatItem) {
+    return !downloadedCodecLabel || formatVideoCodecLabel(format.mimeType) === downloadedCodecLabel;
+  }
+
   return uniqueChoices(
-    listOfferedVideoFormats(params).map(format => ({
+    listOfferedVideoFormats(params).filter(isDownloadedCodec).map(format => ({
       value: alignVideoFormatToExtension({
         ...params,
         currentFormat: format

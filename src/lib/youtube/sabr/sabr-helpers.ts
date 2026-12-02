@@ -11,6 +11,7 @@ Logger.getInstance().setLogLevels(LogLevel.NONE);
 export type SabrStreamResult = Prettify<{
   data: Uint8Array;
   isComplete: boolean;
+  incompleteReason?: string;
 }>;
 
 export function adaptiveFormatToSabrFormat(format: AdaptiveFormatItem) {
@@ -65,7 +66,8 @@ export async function collectReadableStream({ stream, expectedBytes, signal, onC
     if (isStallError) {
       return {
         data: error.partialData,
-        isComplete: false
+        isComplete: false,
+        incompleteReason: error.message
       };
     }
 
